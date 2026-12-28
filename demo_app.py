@@ -51,9 +51,9 @@ def view_note(note_id):
     note = db.execute("SELECT owner_id, text FROM notes WHERE id = ?", (note_id,)).fetchone()
     if note is None:
         abort(404)
-    # THE FLAW: we never check that note[0] (the owner) is the logged-in user
+    if note[0] != session["user_id"]:
+        abort(403)
     return jsonify(id=note_id, owner_id=note[0], text=note[1])
-
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000)
