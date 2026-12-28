@@ -1,10 +1,17 @@
-"""Deliberately vulnerable demo app for AccessGuard. Run it only on your own computer."""
+"""Demo app for AccessGuard. Run it only on your own computer.
+
+python demo_app.py          -> has the access control flaw
+python demo_app.py --fixed  -> flaw is fixed
+"""
 import sqlite3
+import sys
 
 from flask import Flask, abort, jsonify, redirect, request, session
 
 app = Flask(__name__)
 app.secret_key = "demo-only-secret"
+
+FIXED = "--fixed" in sys.argv
 
 # In-memory database: it starts fresh every time the app runs
 db = sqlite3.connect(":memory:", check_same_thread=False)
@@ -51,9 +58,12 @@ def view_note(note_id):
     note = db.execute("SELECT owner_id, text FROM notes WHERE id = ?", (note_id,)).fetchone()
     if note is None:
         abort(404)
-    if note[0] != session["user_id"]:
+    # The ownership check. Without it, anyone logged in can read any note.
+    if FIXED and note[0] != session["user_id"]:
         abort(403)
     return jsonify(id=note_id, owner_id=note[0], text=note[1])
 
+
 if __name__ == "__main__":
+    print("Mode:", "FIXED" if FIXED else "VULNERABLE")
     app.run(host="127.0.0.1", port=5000)
